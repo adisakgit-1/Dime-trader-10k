@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dime Trader 10K | PWA Edition</title>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📉</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding-bottom: env(safe-area-inset-bottom); }
+    .tab-btn { @apply px-3 py-2 text-sm rounded-t-lg cursor-pointer transition opacity-60 hover:opacity-100; }
+    .tab-btn.active { @apply opacity-100 bg-slate-800 border-b-2 border-blue-500 font-bold; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .metric { @apply bg-slate-800/80 p-3 rounded-lg text-center backdrop-blur; }
+    .btn-primary { @apply bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white px-4 py-2 rounded transition; }
+    .btn-success { @apply bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded transition; }
+    .btn-warning { @apply bg-amber-600 hover:bg-amber-700 text-black px-3 py-1 rounded transition; }
+    .alert { @apply p-3 rounded mb-3 border text-sm; }
+    .alert-success { @apply border-emerald-500 bg-emerald-900/20; }
+    .alert-warning { @apply border-amber-500 bg-amber-900/20; }
+    .alert-error { @apply border-red-500 bg-red-900/20; }
+    .pattern-badge { @apply px-2 py-1 rounded text-xs font-bold inline-block mr-2; }
+    .bullish { background: #064e3b; color: #34d399; }
+    .bearish { background: #7f1d1d; color: #fca5a5; }
+    /* PWA Install Banner */
+    #pwa-install { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #3b82f6; color: white; padding: 10px 20px; border-radius: 30px; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-700 p-3 sticky top-0 z-40">
+    <div class="max-w-4xl mx-auto flex justify-between items-center">
+      <h1 class="text-lg font-bold">📉 Dime Trader 10K <span class="text-xs font-normal text-slate-400">PWA+Sheets+Patterns</span></h1>
+      <div class="flex gap-2 text-xs">
+        <span id="hdr-cash" class="bg-slate-700 px-2 py-1 rounded">💵 ฿10k</span>
+        <span id="hdr-dd" class="bg-slate-700 px-2 py-1 rounded">📉 DD 0%</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="bg-slate-800/50 flex overflow-x-auto px-2 max-w-4xl mx-auto w-full sticky top-12 z-30 scrollbar-hide">
+    <button class="tab-btn active" data-tab="dashboard">🏠 Dashboard</button>
+    <button class="tab-btn" data-tab="analyze">🔍 วิเคราะห์+Pattern</button>
+    <button class="tab-btn" data-tab="meanrev">🔄 Mean Rev</button>
+    <button class="tab-btn" data-tab="paper">📈 Paper Trade</button>
+    <button class="tab-btn" data-tab="risk">🚨 Risk</button>
+    <button class="tab-btn" data-tab="journal">📒 Journal</button>
+    <button class="tab-btn" data-tab="settings">⚙️ ตั้งค่า</button>
+  </nav>
+
+  <main class="flex-1 p-4 max-w-4xl mx-auto w-full">
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="tab-content active">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div class="metric"><div class="text-xl font-bold" id="dash-cash">฿10,000</div><div class="text-xs text-slate-400 mt-1">เงินสดคงเหลือ</div></div>
+        <div class="metric"><div class="text-xl font-bold" id="dash-open">0</div><div class="text-xs text-slate-400 mt-1">ออเดอร์เปิด</div></div>
+        <div class="metric"><div class="text-xl font-bold" id="dash-risk">1%</div><div class="text-xs text-slate-400 mt-1">ความเสี่ยง/รอบ</div></div>
+        <div class="metric"><div class="text-xl font-bold" id="dash-dd">0%</div><div class="text-xs text-slate-400 mt-1">Drawdown ปัจจุบัน</div></div>
+      </div>
+      <div class="bg-slate-800/60 p-4 rounded-lg border border-slate-700">
+        <h2 class="font-bold mb-2">📌 คู่มือใช้งานด่วน</h2>
+        <ul class="text-sm text-slate-300 space-y-1 list-disc pl-5">
+          <li>ไป <b>🔍 วิเคราะห์</b> พิมพ์หุ้น → ระบบจะคำนวณ S/R, Indicator, และ <b>Chart Patterns</b> อัตโนมัติ</li>
+          <li>ข้อมูล Journal จะ Sync ไป Google Sheets ทันทีที่กดวิเคราะห์/เปิด-ปิดออเดอร์</li>
+          <li>กดปุ่ม <b>📲 ติดตั้งแอป</b> (ถ้าขึ้น) เพื่อใช้แบบ Offline-like บนมือถือ</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ANALYZE + PATTERNS -->
+    <div id="analyze" class="tab-content">
+      <div class="flex gap-2 mb-4">
+        <input id="sym-input" type="text" placeholder="พิมพ์ชื่อหุ้น เช่น HANA, TMB" class="bg-slate-700 text-white px-3 py-2 rounded flex-1 outline-none focus:ring-2 focus:ring-blue-500">
+        <button onclick="analyzeStock()" class="btn-primary">🔍 วิเคราะห์</button>
+      </div>
+      <div id="analyze-result" class="space-y-3"></div>
+    </div>
+
+    <!-- MEAN REV -->
+    <div id="meanrev" class="tab-content">
+      <button onclick="scanMeanRev()" class="btn-primary mb-4 w-full">🔎 สแกน Mean Rev + Momentum</button>
+      <div id="meanrev-result" class="overflow-x-auto"></div>
+    </div>
+
+    <!-- PAPER TRADE -->
+    <div id="paper" class="tab-content">
+      <div class="flex gap-2 mb-4">
+        <input id="pt-sym" type="text" placeholder="หุ้นที่จะเทรดจำลอง" class="bg-slate-700 text-white px-3 py-2 rounded flex-1">
+        <button onclick="loadPtData()" class="btn-primary">📥 โหลด</button>
+      </div>
+      <div id="pt-panel" class="hidden space-y-4 bg-slate-800/50 p-4 rounded border border-slate-700">
+        <div class="grid grid-cols-2 gap-3 text-sm" id="pt-info"></div>
+        <button id="btn-open" class="btn-success w-full text-lg py-2">🛒 เปิดออเดอร์จำลอง</button>
+      </div>
+      <div id="pt-opened" class="mt-4 space-y-2"></div>
+    </div>
+
+    <!-- RISK -->
+    <div id="risk" class="tab-content">
+      <div class="flex gap-2 mb-4">
+        <input id="risk-syms" type="text" placeholder="คั่นด้วยคอมม่า เช่น HANA,TMB,LPH" value="HANA,TMB,LPH" class="bg-slate-700 text-white px-3 py-2 rounded flex-1">
+        <button onclick="calcRisk()" class="btn-primary">📈 คำนวณ Risk</button>
+      </div>
+      <div id="risk-result" class="space-y-3"></div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div id="journal" class="tab-content">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="text-lg font-bold">📒 สมุดบันทึกการเทรด</h2>
+        <button onclick="exportJournal()" class="btn-warning text-sm">📥 Export CSV</button>
+      </div>
+      <div class="overflow-x-auto bg-slate-800/60 rounded p-2 border border-slate-700">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-700/50"><tr><th class="p-2 text-left">วันที่</th><th>หุ้น</th><th>Action</th><th>Price</th><th>Shares</th><th>P&L</th><th>Status</th><th>Strategy</th></tr></thead>
+          <tbody id="journal-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="settings" class="tab-content">
+      <div class="bg-slate-800/60 p-4 rounded space-y-4 max-w-md border border-slate-700">
+        <label class="block"><span class="text-sm text-slate-300">ขนาดพอร์ต (฿)</span><input id="cfg-capital" type="number" value="10000" class="w-full bg-slate-700 px-3 py-2 rounded mt-1 outline-none focus:ring-2 focus:ring-blue-500"></label>
+        <label class="block"><span class="text-sm text-slate-300">ความเสี่ยงต่อรอบ (%)</span><input id="cfg-risk" type="number" step="0.5" value="1" class="w-full bg-slate-700 px-3 py-2 rounded mt-1 outline-none focus:ring-2 focus:ring-blue-500"></label>
+        <label class="block"><span class="text-sm text-slate-300">Line Notify Token</span><input id="cfg-line" type="password" placeholder="วาง Token ที่นี่" class="w-full bg-slate-700 px-3 py-2 rounded mt-1 outline-none focus:ring-2 focus:ring-blue-500"></label>
+        <label class="block"><span class="text-sm text-slate-300">Google Sheets Webhook URL</span><input id="cfg-sheets" type="text" placeholder="https://script.google.com/.../exec" class="w-full bg-slate-700 px-3 py-2 rounded mt-1 outline-none focus:ring-2 focus:ring-blue-500"></label>
+        <button onclick="saveConfig()" class="btn-primary w-full">💾 บันทึกตั้งค่า</button>
+        <p class="text-xs text-slate-400 mt-2">💡 Webhook URL จาก Google Apps Script (สร้างตามคู่มือด้านล่าง)</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="pwa-install" onclick="installPWA()">📲 ติดตั้งแอปบนหน้าจอหลัก</div>
+
+  <script>
+    // ================= PWA SETUP (SINGLE FILE) =================
+    const manifest = {
+      name: "Dime Trader 10K", short_name: "DimeTrader", start_url: "./",
+      display: "standalone", background_color: "#0f172a", theme_color: "#0f172a",
+      icons: [{ src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📉</text></svg>", sizes: "any", type: "image/svg+xml" }]
+    };
+    document.head.insertAdjacentHTML('beforeend', `<link rel="manifest" href="data:application/json;base64,${btoa(JSON.stringify(manifest))}">`);
+    const swCode = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim())); self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => new Response('Offline - Data Cached'))));`;
+    const swBlob = new Blob([swCode], {type:'application/javascript'});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+    let deferredPrompt; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; document.getElementById('pwa-install').style.display = 'block'; });
+    window.installPWA = () => { if(deferredPrompt) deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => { deferredPrompt = null; document.getElementById('pwa-install').style.display = 'none'; }); };
+
+    // ================= STATE & CONFIG =================
+    const LS = { get:(k,d=null)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}, set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)) };
+    const config = LS.get('dime_config', { capital:10000, riskPct:0.01, lineToken:'', gsheetUrl:'' });
+    let portfolio = LS.get('dime_portfolio', { cash: config.capital, trades: [], equity:[config.capital] });
+    let charts = {};
+
+    // ================= UTILS =================
+    const fmt = n => `฿${Number(n).toLocaleString()}`;
+    const updateUI = () => {
+      document.getElementById('hdr-cash').textContent = `💵 ${fmt(portfolio.cash)}`;
+      document.getElementById('dash-cash').textContent = fmt(portfolio.cash);
+      document.getElementById('dash-open').textContent = portfolio.trades.length;
+      document.getElementById('dash-risk').textContent = `${(config.riskPct*100).toFixed(1)}%`;
+      const curEq = portfolio.cash + portfolio.trades.reduce((s,t)=>s+(t.price-t.entry)*t.shares,0);
+      const dd = Math.min((curEq/Math.max(...portfolio.equity, curEq))-1, 0);
+      document.getElementById('hdr-dd').textContent = `📉 ${(dd*100).toFixed(1)}%`;
+      document.getElementById('dash-dd').textContent = `${(dd*100).toFixed(1)}%`;
+      renderJournal();
+    };
+    const alertBox = (msg, type='info') => {
+      const cls = type==='success'?'alert-success':type==='warning'?'alert-warning':'alert-error';
+      document.getElementById('analyze-result').innerHTML += `<div class="alert ${cls}">${msg}</div>`;
+    };
+    const logJournal = (data) => {
+      const journal = LS.get('dime_journal', []);
+      journal.push({ date: new Date().toISOString().slice(0,19).replace('T',' '), ...data });
+      LS.set('dime_journal', journal);
+      updateUI();
+      // Sync to Sheets
+      if(config.gsheetUrl) fetch(config.gsheetUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({date:new Date().toISOString(), ...data}) }).catch(()=>{});
+    };
+
+    // ================= DATA FETCHER =================
+    const CORS = 'https://corsproxy.io/?';
+    async function fetchStock(sym) {
+      try {
+        const url = `${CORS}https://query1.finance.yahoo.com/v8/finance/chart/${sym}.BK?range=1y&interval=1d`;
+        const res = await fetch(url); const data = await res.json();
+        if(!data.chart?.result?.length) throw new Error('No data');
+        const r = data.chart.result[0], q = r.indicators.quote[0];
+        return r.timestamp.map((t,i)=>({date:new Date(t*1000), open:q.open[i], high:q.high[i], low:q.low[i], close:q.close[i], volume:q.volume[i]})).filter(c=>!isNaN(c.close));
+      } catch(e) { return []; }
+    }
+
+    // ================= INDICATORS & PATTERNS =================
+    const calcEMA = (arr, p) => { let k=2/(p+1), v=arr.slice(0,p).reduce((a,b)=>a+b)/p; const res=[v]; for(let i=p;i<arr.length;i++){v=arr[i]*k+v*(1-k);res.push(v);} return res; };
+    const calcRSI = (arr, p=14) => { let g=0,l=0,res=[]; for(let i=1;i<arr.length;i++){const d=arr[i]-arr[i-1]; if(i<=p){if(d>0)g+=d;else l-=d;if(i===p){res.push(g===0?100:100-(100/(1+g/l)));continue;}}g=(g*(p-1)+(d>0?d:0))/p;l=(l*(p-1)+(d<0?-d:0))/p;res.push(l===0?100:100-(100/(1+g/l)));} return res; };
+    
+    function detectPatterns(data) {
+      const patterns = [], n = data.length;
+      if(n<40) return patterns;
+      const w=8, pivots=[];
+      for(let i=w;i<n-w;i++){
+        if(data[i].high>=Math.max(...data.slice(i-w,i+w).map(d=>d.high))) pivots.push({t:'H',p:data[i].high});
+        if(data[i].low<=Math.min(...data.slice(i-w,i+w).map(d=>d.low))) pivots.push({t:'L',p:data[i].low});
+      }
+      // Double Bottom
+      for(let i=0;i<pivots.length-2;i++){
+        if(pivots[i].t==='L'&&pivots[i+1].t==='H'&&pivots[i+2].t==='L'){
+          if(Math.abs(pivots[i].p-pivots[i+2].p)/pivots[i].p<0.03 && pivots[i+1].p>Math.max(pivots[i].p,pivots[i+2].p)*1.04){
+            patterns.push({name:'Double Bottom', type:'BULLISH', conf:0.85}); break;
+          }
+        }
+      }
+      // Head & Shoulders Top
+      for(let i=0;i<pivots.length-4;i++){
+        if(pivots[i].t==='H'&&pivots[i+1].t==='L'&&pivots[i+2].t==='H'&&pivots[i+3].t==='L'&&pivots[i+4].t==='H'){
+          const ls=pivots[i].p, h=pivots[i+2].p, rs=pivots[i+4].p;
+          if(h>ls&&h>rs&&Math.abs(ls-rs)/ls<0.05){ patterns.push({name:'Head & Shoulders', type:'BEARISH', conf:0.80}); break; }
+        }
+      }
+      return patterns;
+    }
+
+    function analyze(data) {
+      if(data.length<60) return null;
+      const l=data[data.length-1], atr=Math.max(l.volume>0?(l.high-l.low):l.close*0.01, l.close*0.005);
+      const ema50=calcEMA(data.map(d=>d.close),50), ema200=calcEMA(data.map(d=>d.close),200);
+      const vol20=calcEMA(data.map(d=>d.volume||0),20), rsi=calcRSI(data.map(d=>d.close));
+      l.ema50=ema50[ema50.length-1]; l.ema200=ema200[ema200.length-1]; l.rsi=rsi[rsi.length-1]; l.vol20=vol20[vol20.length-1];
+      
+      // Simple S/R (Swings + Weekly Pivot approx)
+      let sr=[];
+      for(let i=10;i<data.length-10;i++){
+        if(data[i].high===Math.max(...data.slice(i-10,i+11).map(d=>d.high))) sr.push(data[i].high);
+        if(data[i].low===Math.min(...data.slice(i-10,i+11).map(d=>d.low))) sr.push(data[i].low);
+      }
+      const sup=sr.filter(s=>s<l.close).sort((a,b)=>b-a), res=sr.filter(s=>s>l.close).sort((a,b)=>a-b);
+      const entry=sup[0]||l.close*0.92, stop=entry-2*atr, target=res[0]||l.close*1.10;
+      const rr=(target-entry)/Math.max(entry-stop,0.01);
+      const volRatio=l.volume/Math.max(l.vol20,1);
+      let score=0;
+      if(l.close>l.ema50)score+=20; if(l.ema50>l.ema200)score+=20;
+      if(l.rsi>40&&l.rsi<70)score+=15; if(rr>=2)score+=15; if(volRatio>=1.2)score+=15;
+      if(l.close<0.5)score-=10; if(volRatio<0.8)score-=15;
+      const dec=(score>=60&&rr>=2&&l.close>l.ema50&&volRatio>=1)?'BUY':(score<45||rr<1.5?'AVOID':'WAIT');
+      const shares=Math.floor((config.capital*config.riskPct)/Math.max(entry-stop,0.01)/100)*100;
+      return {decision:dec, score, entry:+entry.toFixed(2), stop:+stop.toFixed(2), target:+target.toFixed(2), rr:+rr.toFixed(2), shares:Math.max(shares,0), price:+l.close.toFixed(2), volRatio:+volRatio.toFixed(2), atr:+atr.toFixed(3), patterns:detectPatterns(data)};
+    }
+
+    // ================= UI ACTIONS =================
+    async function analyzeStock() {
+      const sym=document.getElementById('sym-input').value.trim().toUpperCase();
+      if(!sym)return alert('กรุณาพิมพ์ชื่อหุ้น');
+      document.getElementById('analyze-result').innerHTML='<div class="p-4 text-center">🔄 กำลังโหลดข้อมูล...</div>';
+      const raw=await fetchStock(sym); if(!raw.length)return alertBox('❌ ไม่พบข้อมูล','error');
+      const res=analyze(raw); if(!res)return alertBox('❌ ข้อมูลไม่พอ','error');
+      
+      let phtml = res.patterns.length ? res.patterns.map(p=>`<span class="pattern-badge ${p.type.toLowerCase()}">${p.type==='BULLISH'?'🟢':'🔴'} ${p.name} (${p.conf})</span>`).join('') : '<span class="text-slate-400 text-xs">ไม่พบ Pattern ชัดเจน</span>';
+      
+      document.getElementById('analyze-result').innerHTML = `
+        <div class="grid grid-cols-3 gap-3 mb-3">
+          <div class="metric"><div class="text-xl font-bold">${res.decision}</div><div class="text-xs text-slate-400">Score: ${res.score}</div></div>
+          <div class="metric"><div class="text-xl font-bold">${res.entry}฿</div><div class="text-xs text-slate-400">Entry</div></div>
+          <div class="metric"><div class="text-xl font-bold">${res.stop}฿</div><div class="text-xs text-slate-400">Stop</div></div>
+        </div>
+        <div class="metric mb-3"><div class="text-lg font-bold">${res.target}฿</div><div class="text-xs text-slate-400">Target | R/R: ${res.rr}x</div></div>
+        <div class="mb-3">${phtml}</div>
+        ${res.decision==='BUY'&&res.shares>=100?`<div class="alert-success p-3 rounded">✅ ซื้อได้ ${res.shares} หุ้น | ความเสี่ยง: ${fmt(config.capital*config.riskPct)}</div>`:'<div class="alert-warning p-3 rounded">⚠️ ยังไม่เข้าเกณฑ์ BUY</div>'}
+        <canvas id="chart-analyze" height="220" class="mt-2 bg-slate-800 rounded"></canvas>
+      `;
+      logJournal({symbol:sym, action:'ANALYZE', price:res.price, shares:res.shares, rr:res.rr, pnl:0, status:res.decision, strategy:'TREND+PATTERN'});
+      if(res.decision==='BUY'&&config.lineToken) fetch('https://notify-api.line.me/api/notify',{method:'POST',headers:{Authorization:`Bearer ${config.lineToken}`},body:`message=Dime BUY: ${sym}\nEntry:${res.entry} Stop:${res.stop} Target:${res.target}\nShares:${res.shares} R/R:${res.rr}x`}).catch(()=>{});
+      
+      if(charts.analyze) charts.analyze.destroy();
+      charts.analyze = new Chart(document.getElementById('chart-analyze'), { type:'line', data:{ labels:raw.slice(-60).map(d=>d.date.toLocaleDateString('th-TH')), datasets:[
+        {label:'Close',data:raw.slice(-60).map(d=>d.close),borderColor:'#3b82f6',pointRadius:0,tension:0.1},
+        {label:'EMA50',data:raw.slice(-60).map((_,i)=>i>=10?calcEMA(raw.map(d=>d.close),50)[i]:null),borderColor:'#f59e0b',pointRadius:0,borderDash:[5,5]},
+        {label:'BB Upper',data:raw.slice(-60).map((d,i)=>{const m=calcEMA(raw.map(x=>x.close),20)[i];const s=Math.sqrt(raw.slice(Math.max(0,i-20),i+1).map(x=>x.close).reduce((a,v)=>a+(v-calcEMA(raw.map(x=>x.close),20)[i])**2,0)/Math.min(i+1,20));return m+2*s}),borderColor:'#10b981',pointRadius:0,borderWidth:1},
+        {label:'BB Lower',data:raw.slice(-60).map((d,i)=>{const m=calcEMA(raw.map(x=>x.close),20)[i];const s=Math.sqrt(raw.slice(Math.max(0,i-20),i+1).map(x=>x.close).reduce((a,v)=>a+(v-calcEMA(raw.map(x=>x.close),20)[i])**2,0)/Math.min(i+1,20));return m-2*s}),borderColor:'#ef4444',pointRadius:0,borderWidth:1}
+      ]}, options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10}}}},scales:{x:{ticks:{color:'#64748b'}},y:{ticks:{color:'#94a3b8'}}}}});
+    }
+
+    async function scanMeanRev() {
+      document.getElementById('meanrev-result').innerHTML='<div class="p-4 text-center">🔄 กำลังสแกน...</div>';
+      const syms=['HANA','TMB','LPH','JMT','THANI','KCE','SAPPE','STA','TFIN','WHA'];
+      const hits=[];
+      for(const sym of syms){
+        const raw=await fetchStock(sym); if(raw.length<60)continue;
+        const l=raw[raw.length-1], v20=calcEMA(raw.map(d=>d.volume),20).pop();
+        if(l.close<=l.close*0.95 && raw[raw.length-14]?.low<l.close && l.volume>v20*1.5){
+          const res=analyze(raw); hits.push({...res, symbol:sym});
+        }
+      }
+      document.getElementById('meanrev-result').innerHTML = hits.length ? `<table class="w-full text-sm"><thead class="bg-slate-700"><tr><th class="p-2">หุ้น</th><th>Score</th><th>Entry</th><th>Stop</th><th>Target</th><th>R/R</th><th>Shares</th><th>Pattern</th></tr></thead><tbody>${hits.map(h=>`<tr class="border-b border-slate-700"><td class="p-2 font-bold">${h.symbol}</td><td>${h.score}</td><td>${h.entry}</td><td>${h.stop}</td><td>${h.target}</td><td>${h.rr}</td><td>${h.shares}</td><td>${h.patterns.map(p=>p.name).join(', ')||'-'}</td></tr>`).join('')}</tbody></table>` : '<div class="p-4 text-center">🔍 ไม่พบสัญญาณที่ผ่านเงื่อนไข</div>';
+    }
+
+    let ptData=null;
+    async function loadPtData() {
+      const sym=document.getElementById('pt-sym').value.trim().toUpperCase();
+      const raw=await fetchStock(sym); if(!raw.length)return alert('ข้อมูลไม่พอ');
+      ptData={...analyze(raw), symbol:sym};
+      if(!ptData||ptData.decision!=='BUY')return document.getElementById('pt-panel').classList.add('hidden');
+      document.getElementById('pt-panel').classList.remove('hidden');
+      document.getElementById('pt-info').innerHTML=`<div>Entry: ${ptData.entry}฿</div><div>Stop: ${ptData.stop}฿</div><div>Target: ${ptData.target}฿</div><div>R/R: ${ptData.rr}x</div><div>Shares: ${ptData.shares}</div><div>ความเสี่ยง: ${fmt(config.capital*config.riskPct)}</div>`;
+      document.getElementById('btn-open').onclick=()=>{
+        if(ptData.shares*ptData.entry>portfolio.cash)return alert('เงินไม่พอ');
+        portfolio.cash-=ptData.shares*ptData.entry;
+        portfolio.trades.push({...ptData, status:'OPEN', openDate:new Date().toLocaleDateString()});
+        portfolio.equity.push(portfolio.cash); LS.set('dime_portfolio', portfolio);
+        logJournal({symbol:sym, action:'OPEN', price:ptData.entry, shares:ptData.shares, pnl:0, status:'OPEN', strategy:'PAPER'});
+        updateUI(); renderOpenedTrades(); alertBox(`✅ เปิดออเดอร์ ${ptData.symbol} สำเร็จ`,'success');
+      };
+    }
+    function renderOpenedTrades() {
+      document.getElementById('pt-opened').innerHTML = portfolio.trades.length ? portfolio.trades.map((t,i)=>{
+        const pnl=(t.price-t.entry)*t.shares;
+        return `<div class="bg-slate-800/60 p-3 rounded flex justify-between items-center border border-slate-700"><div><b>${t.symbol}</b> | Entry:${t.entry}฿ | Cur:${t.price}฿ | P&L: <span class="${pnl>=0?'text-emerald-400':'text-red-400'}">${fmt(pnl)}</span></div><button onclick="closeTrade(${i})" class="btn-warning">🔒 ปิด</button></div>`;
+      }).join('') : '<div class="text-center text-slate-500 py-4">ไม่มีออเดอร์เปิด</div>';
+    }
+    function closeTrade(idx) {
+      const t=portfolio.trades[idx], pnl=(t.price-t.entry)*t.shares;
+      portfolio.cash+=t.shares*t.price; t.status='CLOSED'; t.pnl=pnl; t.closeDate=new Date().toLocaleDateString();
+      portfolio.trades.splice(idx,1); portfolio.equity.push(portfolio.cash); LS.set('dime_portfolio', portfolio);
+      logJournal({symbol:t.symbol, action:'CLOSE', price:t.price, shares:t.shares, pnl, status:'CLOSED', strategy:'PAPER'});
+      updateUI(); renderOpenedTrades();
+    }
+
+    function renderJournal() {
+      document.getElementById('journal-body').innerHTML = LS.get('dime_journal',[]).slice(-30).reverse().map(j=>`<tr class="border-b border-slate-700/50"><td class="p-2 text-xs">${j.date}</td><td>${j.symbol}</td><td>${j.action}</td><td>${j.price}</td><td>${j.shares}</td><td class="${j.pnl>0?'text-emerald-400':'text-red-400'}">${j.pnl||0}</td><td>${j.status}</td><td>${j.strategy}</td></tr>`).join('');
+    }
+    function exportJournal() {
+      const d=LS.get('dime_journal',[]); const csv=['Date,Symbol,Action,Price,Shares,PnL,Status,Strategy'];
+      d.forEach(j=>csv.push(`${j.date},${j.symbol},${j.action},${j.price},${j.shares},${j.pnl||0},${j.status},${j.strategy}`));
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'})); a.download='journal.csv'; a.click();
+    }
+
+    async function calcRisk() {
+      const syms=document.getElementById('risk-syms').value.split(',').map(s=>s.trim().toUpperCase());
+      if(syms.length<2)return alert('เลือกอย่างน้อย 2 หุ้น');
+      document.getElementById('risk-result').innerHTML='<div class="p-4 text-center">🔄 กำลังคำนวณ...</div>';
+      const allRet=[], results=[];
+      for(const sym of syms){
+        const raw=await fetchStock(sym); if(raw.length<30)continue;
+        const ret=raw.map((d,i)=>i?(d.close-raw[i-1].close)/raw[i-1].close:0).slice(1);
+        const mean=ret.reduce((a,b)=>a+b)/ret.length, std=Math.sqrt(ret.reduce((s,v)=>s+(v-mean)**2,0)/ret.length);
+        results.push({sym, var95:(mean-1.645*std)*100, beta:(std/0.015)}); allRet.push(ret);
+      }
+      let html=`<table class="w-full text-sm"><thead class="bg-slate-700"><tr><th class="p-2">หุ้น</th><th>VaR 95%</th><th>Beta (approx)</th></tr></thead><tbody>${results.map(r=>`<tr class="border-b border-slate-700"><td class="p-2">${r.sym}</td><td>${r.var95.toFixed(2)}%</td><td>${r.beta.toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+      if(allRet.length>=2&&allRet[0].length===allRet[1].length){
+        const x=allRet[0],y=allRet[1],mx=x.reduce((a,b)=>a+b)/x.length,my=y.reduce((a,b)=>a+b)/y.length;
+        const corr=(x.reduce((s,v,i)=>s+(v-mx)*(y[i]-my),0)/Math.sqrt(x.reduce((s,v)=>s+(v-mx)**2,0)*y.reduce((s,v)=>s+(v-my)**2,0))).toFixed(2);
+        html+=`<div class="metric mt-3"><div class="text-lg font-bold">Correlation: ${corr}</div><div class="text-xs text-slate-400">>0.7 = เคลื่อนไหวคล้ายกัน | <0.3 = กระจายความเสี่ยงดี</div></div>`;
+      }
+      document.getElementById('risk-result').innerHTML=html;
+    }
+
+    function saveConfig() {
+      config.capital=+document.getElementById('cfg-capital').value;
+      config.riskPct=+document.getElementById('cfg-risk').value/100;
+      config.lineToken=document.getElementById('cfg-line').value;
+      config.gsheetUrl=document.getElementById('cfg-sheets').value;
+      portfolio.cash=config.capital; LS.set('dime_config', config); LS.set('dime_portfolio', portfolio);
+      updateUI(); alert('✅ บันทึกเรียบร้อย');
+    }
+
+    // ================= INIT =================
+    document.querySelectorAll('.tab-btn').forEach(btn=>{btn.onclick=()=>{document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));btn.classList.add('active');document.getElementById(btn.dataset.tab).classList.add('active');};});
+    document.getElementById('cfg-capital').value=config.capital; document.getElementById('cfg-risk').value=(config.riskPct*100).toFixed(1);
+    document.getElementById('cfg-line').value=config.lineToken; document.getElementById('cfg-sheets').value=config.gsheetUrl;
+    updateUI(); renderOpenedTrades();
+  </script>
+</body>
+</html>
