@@ -25,7 +25,6 @@
     .pattern-badge { @apply px-2 py-1 rounded text-xs font-bold inline-block mr-2; }
     .bullish { background: #064e3b; color: #34d399; }
     .bearish { background: #7f1d1d; color: #fca5a5; }
-    /* PWA Install Banner */
     #pwa-install { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #3b82f6; color: white; padding: 10px 20px; border-radius: 30px; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; }
   </style>
 </head>
@@ -73,7 +72,7 @@
     <div id="analyze" class="tab-content">
       <div class="flex gap-2 mb-4">
         <input id="sym-input" type="text" placeholder="พิมพ์ชื่อหุ้น เช่น HANA, TMB" class="bg-slate-700 text-white px-3 py-2 rounded flex-1 outline-none focus:ring-2 focus:ring-blue-500">
-        <button onclick="analyzeStock()" class="btn-primary">🔍 วิเคราะห์</button>
+        <button onclick="analyzeStock()" class="btn-primary"> วิเคราะห์</button>
       </div>
       <div id="analyze-result" class="space-y-3"></div>
     </div>
@@ -88,7 +87,7 @@
     <div id="paper" class="tab-content">
       <div class="flex gap-2 mb-4">
         <input id="pt-sym" type="text" placeholder="หุ้นที่จะเทรดจำลอง" class="bg-slate-700 text-white px-3 py-2 rounded flex-1">
-        <button onclick="loadPtData()" class="btn-primary">📥 โหลด</button>
+        <button onclick="loadPtData()" class="btn-primary"> โหลด</button>
       </div>
       <div id="pt-panel" class="hidden space-y-4 bg-slate-800/50 p-4 rounded border border-slate-700">
         <div class="grid grid-cols-2 gap-3 text-sm" id="pt-info"></div>
@@ -127,8 +126,8 @@
         <label class="block"><span class="text-sm text-slate-300">ความเสี่ยงต่อรอบ (%)</span><input id="cfg-risk" type="number" step="0.5" value="1" class="w-full bg-slate-700 px-3 py-2 rounded mt-1 outline-none focus:ring-2 focus:ring-blue-500"></label>
         <label class="block"><span class="text-sm text-slate-300">Line Notify Token</span><input id="cfg-line" type="password" placeholder="วาง Token ที่นี่" class="w-full bg-slate-700 px-3 py-2 rounded mt-1 outline-none focus:ring-2 focus:ring-blue-500"></label>
         <label class="block"><span class="text-sm text-slate-300">Google Sheets Webhook URL</span><input id="cfg-sheets" type="text" placeholder="https://script.google.com/.../exec" class="w-full bg-slate-700 px-3 py-2 rounded mt-1 outline-none focus:ring-2 focus:ring-blue-500"></label>
-        <button onclick="saveConfig()" class="btn-primary w-full">💾 บันทึกตั้งค่า</button>
-        <p class="text-xs text-slate-400 mt-2">💡 Webhook URL จาก Google Apps Script (สร้างตามคู่มือด้านล่าง)</p>
+        <button onclick="saveConfig()" class="btn-primary w-full"> บันทึกตั้งค่า</button>
+        <p class="text-xs text-slate-400 mt-2">💡 Webhook URL จาก Google Apps Script</p>
       </div>
     </div>
   </main>
@@ -136,14 +135,10 @@
   <div id="pwa-install" onclick="installPWA()">📲 ติดตั้งแอปบนหน้าจอหลัก</div>
 
   <script>
-    // ================= PWA SETUP (SINGLE FILE) =================
-    const manifest = {
-      name: "Dime Trader 10K", short_name: "DimeTrader", start_url: "./",
-      display: "standalone", background_color: "#0f172a", theme_color: "#0f172a",
-      icons: [{ src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📉</text></svg>", sizes: "any", type: "image/svg+xml" }]
-    };
-    document.head.insertAdjacentHTML('beforeend', `<link rel="manifest" href="data:application/json;base64,${btoa(JSON.stringify(manifest))}">`);
-    const swCode = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim())); self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => new Response('Offline - Data Cached'))));`;
+    // ================= PWA SETUP =================
+    const manifest = { name: "Dime Trader 10K", short_name: "DimeTrader", start_url: "./", display: "standalone", background_color: "#0f172a", theme_color: "#0f172a", icons: [{ src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📉</text></svg>", sizes: "any", type: "image/svg+xml" }] };
+    document.head.insertAdjacentHTML('beforeend', `<link rel="manifest" href="application/json;base64,${btoa(JSON.stringify(manifest))}">`);
+    const swCode = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim())); self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => new Response('Offline'))));`;
     const swBlob = new Blob([swCode], {type:'application/javascript'});
     if ('serviceWorker' in navigator) navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
     let deferredPrompt; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; document.getElementById('pwa-install').style.display = 'block'; });
@@ -155,7 +150,6 @@
     let portfolio = LS.get('dime_portfolio', { cash: config.capital, trades: [], equity:[config.capital] });
     let charts = {};
 
-    // ================= UTILS =================
     const fmt = n => `฿${Number(n).toLocaleString()}`;
     const updateUI = () => {
       document.getElementById('hdr-cash').textContent = `💵 ${fmt(portfolio.cash)}`;
@@ -177,7 +171,6 @@
       journal.push({ date: new Date().toISOString().slice(0,19).replace('T',' '), ...data });
       LS.set('dime_journal', journal);
       updateUI();
-      // Sync to Sheets
       if(config.gsheetUrl) fetch(config.gsheetUrl, { method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({date:new Date().toISOString(), ...data}) }).catch(()=>{});
     };
 
@@ -205,15 +198,11 @@
         if(data[i].high>=Math.max(...data.slice(i-w,i+w).map(d=>d.high))) pivots.push({t:'H',p:data[i].high});
         if(data[i].low<=Math.min(...data.slice(i-w,i+w).map(d=>d.low))) pivots.push({t:'L',p:data[i].low});
       }
-      // Double Bottom
       for(let i=0;i<pivots.length-2;i++){
         if(pivots[i].t==='L'&&pivots[i+1].t==='H'&&pivots[i+2].t==='L'){
-          if(Math.abs(pivots[i].p-pivots[i+2].p)/pivots[i].p<0.03 && pivots[i+1].p>Math.max(pivots[i].p,pivots[i+2].p)*1.04){
-            patterns.push({name:'Double Bottom', type:'BULLISH', conf:0.85}); break;
-          }
+          if(Math.abs(pivots[i].p-pivots[i+2].p)/pivots[i].p<0.03 && pivots[i+1].p>Math.max(pivots[i].p,pivots[i+2].p)*1.04){ patterns.push({name:'Double Bottom', type:'BULLISH', conf:0.85}); break; }
         }
       }
-      // Head & Shoulders Top
       for(let i=0;i<pivots.length-4;i++){
         if(pivots[i].t==='H'&&pivots[i+1].t==='L'&&pivots[i+2].t==='H'&&pivots[i+3].t==='L'&&pivots[i+4].t==='H'){
           const ls=pivots[i].p, h=pivots[i+2].p, rs=pivots[i+4].p;
@@ -229,8 +218,6 @@
       const ema50=calcEMA(data.map(d=>d.close),50), ema200=calcEMA(data.map(d=>d.close),200);
       const vol20=calcEMA(data.map(d=>d.volume||0),20), rsi=calcRSI(data.map(d=>d.close));
       l.ema50=ema50[ema50.length-1]; l.ema200=ema200[ema200.length-1]; l.rsi=rsi[rsi.length-1]; l.vol20=vol20[vol20.length-1];
-      
-      // Simple S/R (Swings + Weekly Pivot approx)
       let sr=[];
       for(let i=10;i<data.length-10;i++){
         if(data[i].high===Math.max(...data.slice(i-10,i+11).map(d=>d.high))) sr.push(data[i].high);
@@ -254,10 +241,10 @@
       const sym=document.getElementById('sym-input').value.trim().toUpperCase();
       if(!sym)return alert('กรุณาพิมพ์ชื่อหุ้น');
       document.getElementById('analyze-result').innerHTML='<div class="p-4 text-center">🔄 กำลังโหลดข้อมูล...</div>';
-      const raw=await fetchStock(sym); if(!raw.length)return alertBox('❌ ไม่พบข้อมูล','error');
+      const raw=await fetchStock(sym); if(!raw.length)return alertBox(' ไม่พบข้อมูล','error');
       const res=analyze(raw); if(!res)return alertBox('❌ ข้อมูลไม่พอ','error');
       
-      let phtml = res.patterns.length ? res.patterns.map(p=>`<span class="pattern-badge ${p.type.toLowerCase()}">${p.type==='BULLISH'?'🟢':'🔴'} ${p.name} (${p.conf})</span>`).join('') : '<span class="text-slate-400 text-xs">ไม่พบ Pattern ชัดเจน</span>';
+      let phtml = res.patterns.length ? res.patterns.map(p=>`<span class="pattern-badge ${p.type.toLowerCase()}">${p.type==='BULLISH'?'':'🔴'} ${p.name} (${p.conf})</span>`).join('') : '<span class="text-slate-400 text-xs">ไม่พบ Pattern ชัดเจน</span>';
       
       document.getElementById('analyze-result').innerHTML = `
         <div class="grid grid-cols-3 gap-3 mb-3">
@@ -277,8 +264,8 @@
       charts.analyze = new Chart(document.getElementById('chart-analyze'), { type:'line', data:{ labels:raw.slice(-60).map(d=>d.date.toLocaleDateString('th-TH')), datasets:[
         {label:'Close',data:raw.slice(-60).map(d=>d.close),borderColor:'#3b82f6',pointRadius:0,tension:0.1},
         {label:'EMA50',data:raw.slice(-60).map((_,i)=>i>=10?calcEMA(raw.map(d=>d.close),50)[i]:null),borderColor:'#f59e0b',pointRadius:0,borderDash:[5,5]},
-        {label:'BB Upper',data:raw.slice(-60).map((d,i)=>{const m=calcEMA(raw.map(x=>x.close),20)[i];const s=Math.sqrt(raw.slice(Math.max(0,i-20),i+1).map(x=>x.close).reduce((a,v)=>a+(v-calcEMA(raw.map(x=>x.close),20)[i])**2,0)/Math.min(i+1,20));return m+2*s}),borderColor:'#10b981',pointRadius:0,borderWidth:1},
-        {label:'BB Lower',data:raw.slice(-60).map((d,i)=>{const m=calcEMA(raw.map(x=>x.close),20)[i];const s=Math.sqrt(raw.slice(Math.max(0,i-20),i+1).map(x=>x.close).reduce((a,v)=>a+(v-calcEMA(raw.map(x=>x.close),20)[i])**2,0)/Math.min(i+1,20));return m-2*s}),borderColor:'#ef4444',pointRadius:0,borderWidth:1}
+        {label:'BB Upper',data:raw.slice(-60).map((d,i)=>{const m=calcEMA(raw.map(x=>x.close),20)[i];const s=Math.sqrt(raw.slice(Math.max(0,i-20),i+1).map(x=>x.close).reduce((a,v)=>a+(v-m)**2,0)/Math.min(i+1,20));return m+2*s}),borderColor:'#10b981',pointRadius:0,borderWidth:1},
+        {label:'BB Lower',data:raw.slice(-60).map((d,i)=>{const m=calcEMA(raw.map(x=>x.close),20)[i];const s=Math.sqrt(raw.slice(Math.max(0,i-20),i+1).map(x=>x.close).reduce((a,v)=>a+(v-m)**2,0)/Math.min(i+1,20));return m-2*s}),borderColor:'#ef4444',pointRadius:0,borderWidth:1}
       ]}, options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10}}}},scales:{x:{ticks:{color:'#64748b'}},y:{ticks:{color:'#94a3b8'}}}}});
     }
 
